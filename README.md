@@ -104,6 +104,26 @@ ID arguments can be set directly or resolved from other managed resources with
 `*Ref` / `*Selector` fields. See [`examples/`](examples/) and
 [`examples-generated/`](examples-generated/) for more.
 
+## Security considerations
+
+- **A `ProviderConfig` grants its user's whole vault.** Anyone who can create
+  managed resources with a given config can import an existing item by its UUID
+  with the `crossplane.io/external-name` annotation and read its decrypted
+  password, TOTP and notes from the connection secret. Do not offer a shared
+  `ClusterProviderConfig` to untrusted namespaces, use a dedicated Vaultwarden
+  service user that is a member of as few organizations as possible, and do
+  not put `admin_token` next to user credentials in a shared config.
+- **Some vault data is stored in plain text in the cluster.** `username`,
+  `uris`, item and folder names, and the `fileName` and `contentSha256` of
+  attachments are kept in `spec` and `status.atProvider`, although Vaultwarden
+  encrypts them. Restrict read access to these resources with RBAC.
+- **Use `https` for endpoints outside the cluster.** `endpoint` must be an
+  `http://` or `https://` URL without `user:password@`; over plain `http` the
+  master password hash and the tokens travel unencrypted, so keep it to
+  in-cluster services.
+- **`VAULTWARDEN_*` environment variables of the provider pod are ignored.**
+  Credentials come from the `ProviderConfig` only.
+
 ## Resource coverage
 
 All kinds live in the `vaultwarden.crossplane.io` group (cluster-scoped, legacy)
@@ -147,8 +167,9 @@ allow importing from another module, so `make generate` copies the sources of
 [`third_party/terraform-provider-vaultwarden`](third_party/terraform-provider-vaultwarden)
 (MPL-2.0, see its `LICENSE`) with
 [`hack/sync-tf-provider.sh`](hack/sync-tf-provider.sh). To upgrade the
-Terraform provider, bump `TERRAFORM_PROVIDER_VERSION` in the `Makefile` and run
-`make generate`.
+Terraform provider, bump `TERRAFORM_PROVIDER_VERSION` in the `Makefile`, record
+the commit of the new tag in `third_party/terraform-provider-vaultwarden/COMMIT`
+(the sync fails when the tag does not point at it) and run `make generate`.
 
 ## Releasing
 

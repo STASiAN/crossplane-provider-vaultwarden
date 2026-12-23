@@ -3,6 +3,7 @@ package clients
 import (
 	"context"
 	"encoding/json"
+	"net/url"
 
 	"github.com/crossplane/crossplane-runtime/v2/pkg/resource"
 	"github.com/pkg/errors"
@@ -24,6 +25,11 @@ const (
 	errTrackUsage           = "cannot track ProviderConfig usage"
 	errExtractCredentials   = "cannot extract credentials"
 	errUnmarshalCredentials = "cannot unmarshal vaultwarden credentials as JSON"
+	errEndpointMissing      = "vaultwarden credentials: endpoint is required"
+	errEndpointInvalid      = "vaultwarden credentials: endpoint is not a valid URL"
+	errEndpointScheme       = "vaultwarden credentials: endpoint must be an absolute http:// or https:// URL"
+	errEndpointHost         = "vaultwarden credentials: endpoint must have a host"
+	errEndpointUserinfo     = "vaultwarden credentials: endpoint must not contain user:password@"
 
 	// Vaultwarden Terraform provider configuration attribute names.
 	keyEndpoint       = "endpoint"
@@ -33,7 +39,76 @@ const (
 	keyClientID       = "client_id"
 	keyClientSecret   = "client_secret"
 	keyMaxRetryWait   = "max_retry_wait"
+
+	// defaultMaxRetryWait mirrors the Terraform provider's default, in seconds.
+	defaultMaxRetryWait = 60
 )
+
+// stringKeys are the string attributes of the Terraform provider.
+var stringKeys = []string{
+	keyEndpoint,
+	keyAdminToken,
+	keyEmail,
+	keyMasterPassword,
+	keyClientID,
+	keyClientSecret,
+}
+
+// buildConfiguration turns the credentials JSON of a ProviderConfig into the
+// Terraform provider configuration. Only endpoint is required;
+// email/master_password authenticate as a user and admin_token as the server
+// admin, and both can be combined.
+func buildConfiguration(creds map[string]any) (map[string]any, error) {
+	cfg := map[string]any{}
+	for _, k := range stringKeys {
+		// The Terraform provider reads every null attribute from the
+		// VAULTWARDEN_* environment of the pod, which would hand credentials
+		// set there to whatever endpoint a ProviderConfig names. An explicit
+		// empty string is not null, so the environment is never consulted.
+		cfg[k] = ""
+		v, ok := creds[k]
+		if !ok || v == nil {
+			continue
+		}
+		s, ok := v.(string)
+		if !ok {
+			return nil, errors.Errorf("vaultwarden credentials: %q must be a string", k)
+		}
+		cfg[k] = s
+	}
+	if err := checkEndpoint(cfg[keyEndpoint].(string)); err != nil {
+		return nil, err
+	}
+	// Same reason as above: never leave it to VAULTWARDEN_MAX_RETRY_WAIT.
+	cfg[keyMaxRetryWait] = defaultMaxRetryWait
+	if v, ok := creds[keyMaxRetryWait]; ok && v != nil {
+		cfg[keyMaxRetryWait] = v
+	}
+	return cfg, nil
+}
+
+// checkEndpoint requires an absolute http(s) URL with a host. Plain http is
+// allowed for in-cluster services. The endpoint is kept out of the errors, as
+// a rejected one may embed credentials.
+func checkEndpoint(endpoint string) error {
+	if endpoint == "" {
+		return errors.New(errEndpointMissing)
+	}
+	u, err := url.Parse(endpoint)
+	if err != nil {
+		return errors.New(errEndpointInvalid)
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return errors.New(errEndpointScheme)
+	}
+	if u.Hostname() == "" {
+		return errors.New(errEndpointHost)
+	}
+	if u.User != nil {
+		return errors.New(errEndpointUserinfo)
+	}
+	return nil
+}
 
 // TerraformSetupBuilder builds Terraform a terraform.SetupFn function which
 // returns Terraform provider setup configuration
@@ -61,22 +136,9 @@ func TerraformSetupBuilder(version, providerSource, providerVersion string) terr
 			return ps, errors.Wrap(err, errUnmarshalCredentials)
 		}
 
-		// Pass through all supported Vaultwarden provider attributes. Only
-		// endpoint is required; email/master_password authenticate as a user
-		// and admin_token as the server admin, and both can be combined.
-		ps.Configuration = map[string]any{}
-		for _, k := range []string{
-			keyEndpoint,
-			keyAdminToken,
-			keyEmail,
-			keyMasterPassword,
-			keyClientID,
-			keyClientSecret,
-			keyMaxRetryWait,
-		} {
-			if v, ok := creds[k]; ok {
-				ps.Configuration[k] = v
-			}
+		ps.Configuration, err = buildConfiguration(creds)
+		if err != nil {
+			return ps, err
 		}
 		// A fresh instance per setup: upjet configures it with this
 		// ProviderConfig's credentials.
