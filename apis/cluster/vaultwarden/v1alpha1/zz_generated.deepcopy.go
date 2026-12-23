@@ -521,11 +521,6 @@ func (in *ItemAttachmentInitParameters) DeepCopyInto(out *ItemAttachmentInitPara
 		*out = new(v2.SecretKeySelector)
 		**out = **in
 	}
-	if in.File != nil {
-		in, out := &in.File, &out.File
-		*out = new(string)
-		**out = **in
-	}
 	if in.FileName != nil {
 		in, out := &in.FileName, &out.FileName
 		*out = new(string)
@@ -598,11 +593,6 @@ func (in *ItemAttachmentObservation) DeepCopyInto(out *ItemAttachmentObservation
 		*out = new(string)
 		**out = **in
 	}
-	if in.File != nil {
-		in, out := &in.File, &out.File
-		*out = new(string)
-		**out = **in
-	}
 	if in.FileName != nil {
 		in, out := &in.FileName, &out.FileName
 		*out = new(string)
@@ -651,11 +641,6 @@ func (in *ItemAttachmentParameters) DeepCopyInto(out *ItemAttachmentParameters) 
 	if in.ContentSecretRef != nil {
 		in, out := &in.ContentSecretRef, &out.ContentSecretRef
 		*out = new(v2.SecretKeySelector)
-		**out = **in
-	}
-	if in.File != nil {
-		in, out := &in.File, &out.File
-		*out = new(string)
 		**out = **in
 	}
 	if in.FileName != nil {

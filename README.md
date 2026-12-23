@@ -128,8 +128,10 @@ and `vaultwarden.m.crossplane.io` (namespaced, Crossplane v2 style):
 | `User` | `vaultwarden_user` |
 
 `ItemAttachment` reads its content from `contentSecretRef` or
-`contentBase64SecretRef`; its `file` argument is a path on the provider's
-filesystem and is of little use in a cluster.
+`contentBase64SecretRef`. The `file` argument of the Terraform resource is
+not available: it is a path on the provider's own filesystem, so it would let
+anyone who may create an `ItemAttachment` read the files of the provider's
+pod.
 
 ## Development
 

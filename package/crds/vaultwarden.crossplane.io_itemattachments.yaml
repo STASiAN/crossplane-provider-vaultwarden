@@ -121,11 +121,6 @@ spec:
                     - name
                     - namespace
                     type: object
-                  file:
-                    description: |-
-                      (String) Path of the file to attach. Exactly one of file, content and content_base64 must be set
-                      Path of the file to attach. Exactly one of `file`, `content` and `content_base64` must be set
-                    type: string
                   fileName:
                     description: |-
                       (String) Name of the attachment. Defaults to the name of file. Changing it replaces the attachment
@@ -264,11 +259,6 @@ spec:
                     - name
                     - namespace
                     type: object
-                  file:
-                    description: |-
-                      (String) Path of the file to attach. Exactly one of file, content and content_base64 must be set
-                      Path of the file to attach. Exactly one of `file`, `content` and `content_base64` must be set
-                    type: string
                   fileName:
                     description: |-
                       (String) Name of the attachment. Defaults to the name of file. Changing it replaces the attachment
@@ -451,11 +441,6 @@ spec:
                     description: |-
                       encoded SHA-256 hash of the content of the attachment
                       Hex-encoded SHA-256 hash of the content of the attachment
-                    type: string
-                  file:
-                    description: |-
-                      (String) Path of the file to attach. Exactly one of file, content and content_base64 must be set
-                      Path of the file to attach. Exactly one of `file`, `content` and `content_base64` must be set
                     type: string
                   fileName:
                     description: |-
