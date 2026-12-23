@@ -10,15 +10,20 @@ import (
 	tfprovider "github.com/STASiAN/crossplane-provider-vaultwarden/third_party/terraform-provider-vaultwarden"
 )
 
+const (
+	testEndpoint = "https://vault.example.com"
+	testEmail    = "a@example.com"
+)
+
 func TestBuildConfiguration(t *testing.T) {
 	for name, tc := range map[string]struct {
 		creds map[string]any
 		want  map[string]any
 	}{
 		"UserOnly": {
-			creds: map[string]any{keyEndpoint: "https://vault.example.com", keyEmail: "a@example.com", keyMasterPassword: "pw"},
+			creds: map[string]any{keyEndpoint: testEndpoint, keyEmail: testEmail, keyMasterPassword: "pw"},
 			want: map[string]any{
-				keyEndpoint: "https://vault.example.com", keyEmail: "a@example.com", keyMasterPassword: "pw",
+				keyEndpoint: testEndpoint, keyEmail: testEmail, keyMasterPassword: "pw",
 				keyAdminToken: "", keyClientID: "", keyClientSecret: "", keyMaxRetryWait: 60,
 			},
 		},
@@ -31,20 +36,20 @@ func TestBuildConfiguration(t *testing.T) {
 		},
 		"Everything": {
 			creds: map[string]any{
-				keyEndpoint: "https://vault.example.com:8443/base", keyEmail: "a@example.com", keyMasterPassword: "pw",
+				keyEndpoint: "https://vault.example.com:8443/base", keyEmail: testEmail, keyMasterPassword: "pw",
 				keyClientID: "user.1", keyClientSecret: "s", keyAdminToken: "t", keyMaxRetryWait: float64(0),
 				"unknown": "dropped",
 			},
 			want: map[string]any{
-				keyEndpoint: "https://vault.example.com:8443/base", keyEmail: "a@example.com", keyMasterPassword: "pw",
+				keyEndpoint: "https://vault.example.com:8443/base", keyEmail: testEmail, keyMasterPassword: "pw",
 				keyClientID: "user.1", keyClientSecret: "s", keyAdminToken: "t", keyMaxRetryWait: float64(0),
 			},
 		},
 		// A JSON null must not reach the Terraform provider as a null either.
 		"NullsAndEndpointOnly": {
-			creds: map[string]any{keyEndpoint: "https://vault.example.com", keyEmail: nil, keyAdminToken: nil, keyMaxRetryWait: nil},
+			creds: map[string]any{keyEndpoint: testEndpoint, keyEmail: nil, keyAdminToken: nil, keyMaxRetryWait: nil},
 			want: map[string]any{
-				keyEndpoint: "https://vault.example.com", keyEmail: "", keyMasterPassword: "",
+				keyEndpoint: testEndpoint, keyEmail: "", keyMasterPassword: "",
 				keyAdminToken: "", keyClientID: "", keyClientSecret: "", keyMaxRetryWait: 60,
 			},
 		},
@@ -66,7 +71,7 @@ func TestBuildConfigurationErrors(t *testing.T) {
 		"NoEndpoint":      {keyAdminToken: "t"},
 		"NullEndpoint":    {keyEndpoint: nil},
 		"EmptyEndpoint":   {keyEndpoint: ""},
-		"NonStringSecret": {keyEndpoint: "https://vault.example.com", keyAdminToken: 42},
+		"NonStringSecret": {keyEndpoint: testEndpoint, keyAdminToken: 42},
 		"NonStringURL":    {keyEndpoint: 42},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -86,7 +91,7 @@ func TestBuildConfigurationSetsEverySchemaAttribute(t *testing.T) {
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("cannot get the provider schema: %v", resp.Diagnostics)
 	}
-	cfg, err := buildConfiguration(map[string]any{keyEndpoint: "https://vault.example.com"})
+	cfg, err := buildConfiguration(map[string]any{keyEndpoint: testEndpoint})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +112,7 @@ const leadingSpace = " "
 
 func TestCheckEndpoint(t *testing.T) {
 	for endpoint, allowed := range map[string]bool{
-		"https://vault.example.com":            true,
+		testEndpoint:                           true,
 		"https://vault.example.com:8443/base/": true,
 		"http://vaultwarden.ns.svc":            true,
 		"http://vaultwarden.ns.svc:80":         true,
@@ -128,7 +133,7 @@ func TestCheckEndpoint(t *testing.T) {
 		"https://user:pass@vault.example.com":  false,
 		"https://vault.example.com/%zz":        false,
 		// Not a literal: gocritic takes a key with a leading space for a typo.
-		leadingSpace + "https://vault.example.com": false,
+		leadingSpace + testEndpoint: false,
 	} {
 		err := checkEndpoint(endpoint)
 		if allowed && err != nil {
