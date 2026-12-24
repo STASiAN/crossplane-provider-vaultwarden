@@ -49,6 +49,7 @@ func newProvider(rootGroup string, opts ...ujconfig.ProviderOption) *ujconfig.Pr
 				ExternalNameConfigurations(),
 				GroupKindOverrides(),
 				References(),
+				NoLocalFiles(),
 			),
 		}, opts...)...)
 

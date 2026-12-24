@@ -70,6 +70,28 @@ func TestReferences(t *testing.T) {
 	}
 }
 
+// TestNoLocalFiles checks that no argument lets a user make the provider read
+// a file of its own filesystem.
+func TestNoLocalFiles(t *testing.T) {
+	for name, pc := range map[string]*ujconfig.Provider{
+		"cluster":    GetProvider(),
+		"namespaced": GetProviderNamespaced(),
+	} {
+		r, ok := pc.Resources[itemAttachment]
+		if !ok {
+			t.Fatalf("%s: resource %s is not configured", name, itemAttachment)
+		}
+		if _, ok := r.TerraformResource.Schema[attrFile]; ok {
+			t.Errorf("%s: %s must not have the %q argument", name, itemAttachment, attrFile)
+		}
+		for _, arg := range []string{"content", "content_base64"} {
+			if s, ok := r.TerraformResource.Schema[arg]; !ok || !s.Sensitive {
+				t.Errorf("%s: %s must keep the sensitive %q argument", name, itemAttachment, arg)
+			}
+		}
+	}
+}
+
 func kinds(resources map[string]*ujconfig.Resource) map[string]string {
 	m := make(map[string]string, len(resources))
 	for name, r := range resources {

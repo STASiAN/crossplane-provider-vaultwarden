@@ -23,10 +23,6 @@ type ItemAttachmentInitParameters struct {
 	// Content of the attachment, as a UTF-8 string. Requires `file_name`
 	ContentSecretRef *v2.LocalSecretKeySelector `json:"contentSecretRef,omitempty" tf:"-"`
 
-	// (String) Path of the file to attach. Exactly one of file, content and content_base64 must be set
-	// Path of the file to attach. Exactly one of `file`, `content` and `content_base64` must be set
-	File *string `json:"file,omitempty" tf:"file,omitempty"`
-
 	// (String) Name of the attachment. Defaults to the name of file. Changing it replaces the attachment
 	// Name of the attachment. Defaults to the name of `file`. Changing it replaces the attachment
 	FileName *string `json:"fileName,omitempty" tf:"file_name,omitempty"`
@@ -50,10 +46,6 @@ type ItemAttachmentObservation struct {
 	// encoded SHA-256 hash of the content of the attachment
 	// Hex-encoded SHA-256 hash of the content of the attachment
 	ContentSha256 *string `json:"contentSha256,omitempty" tf:"content_sha256,omitempty"`
-
-	// (String) Path of the file to attach. Exactly one of file, content and content_base64 must be set
-	// Path of the file to attach. Exactly one of `file`, `content` and `content_base64` must be set
-	File *string `json:"file,omitempty" tf:"file,omitempty"`
 
 	// (String) Name of the attachment. Defaults to the name of file. Changing it replaces the attachment
 	// Name of the attachment. Defaults to the name of `file`. Changing it replaces the attachment
@@ -86,11 +78,6 @@ type ItemAttachmentParameters struct {
 	// Content of the attachment, as a UTF-8 string. Requires `file_name`
 	// +kubebuilder:validation:Optional
 	ContentSecretRef *v2.LocalSecretKeySelector `json:"contentSecretRef,omitempty" tf:"-"`
-
-	// (String) Path of the file to attach. Exactly one of file, content and content_base64 must be set
-	// Path of the file to attach. Exactly one of `file`, `content` and `content_base64` must be set
-	// +kubebuilder:validation:Optional
-	File *string `json:"file,omitempty" tf:"file,omitempty"`
 
 	// (String) Name of the attachment. Defaults to the name of file. Changing it replaces the attachment
 	// Name of the attachment. Defaults to the name of `file`. Changing it replaces the attachment
